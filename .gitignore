@@ -1,4 +1,5 @@
 __pycache__/
 *.pyc
 .venv/
-screenshots/
+screenshots/04-tests.png
+screenshots/08-final-tests.png
