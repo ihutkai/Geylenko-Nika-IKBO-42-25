@@ -1,6 +1,8 @@
 """Проверки перевода учебного конфигурационного языка."""
 
 import sys
+import json
+import subprocess
 import unittest
 from pathlib import Path
 
@@ -62,6 +64,38 @@ class LanguageTests(unittest.TestCase):
         for source in ("1 -> x 2 -> x {}", "{x = 1; x = 2;}"):
             with self.subTest(source=source), self.assertRaises(VisitError):
                 translate(source)
+
+    def test_nested_expressions_and_identifiers(self):
+        source = "8 -> _x1 {answer_2 = |min(abs(2 - _x1), 9) * 3|;}"
+        self.assertEqual(translate(source), {"answer_2": 18})
+
+    def test_invalid_input_cases(self):
+        for source in ("01", "{1x = 2;}", "{x = 1", "|min(1)|"):
+            with self.subTest(source=source), self.assertRaises(UnexpectedInput):
+                translate(source)
+
+    def test_cli_examples(self):
+        root = Path(__file__).resolve().parents[1]
+        examples = {"server": "port", "shop": "product",
+                    "greenhouse": "temperature"}
+        for name, key in examples.items():
+            with self.subTest(name=name):
+                command = [sys.executable, str(root / "src/main.py"),
+                           "--input", str(root / f"examples/{name}.txt")]
+                result = subprocess.run(
+                    command, capture_output=True, text=True, encoding="utf-8"
+                )
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertIn(key, json.loads(result.stdout))
+
+    def test_cli_error(self):
+        root = Path(__file__).resolve().parents[1]
+        command = [sys.executable, str(root / "src/main.py"),
+                   "--input", str(root / "examples/error.txt")]
+        result = subprocess.run(command, capture_output=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(result.stdout, b"")
+        self.assertTrue(result.stderr)
 
 
 if __name__ == "__main__":
