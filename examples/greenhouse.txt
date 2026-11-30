@@ -1,0 +1,8 @@
+25 -> target
+{
+  temperature = {
+    target = |target|;
+    actual = 22;
+    difference = |abs(target - 22)|;
+  };
+}
