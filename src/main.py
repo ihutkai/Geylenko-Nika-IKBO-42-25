@@ -106,7 +106,8 @@ def main():
     try:
         source = Path(args.input).read_text(encoding="utf-8")
         tree = Lark(GRAMMAR, parser="lalr").parse(source)
-        print(json.dumps(Convert().transform(tree), ensure_ascii=False, indent=2))
+        result = Convert().transform(tree)
+        print(json.dumps(result, ensure_ascii=False, indent=2))
     except (OSError, UnicodeError, UnexpectedInput, VisitError) as error:
         detail = error.orig_exc if isinstance(error, VisitError) else error
         print(f"Ошибка: {detail}", file=sys.stderr)
