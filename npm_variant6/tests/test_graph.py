@@ -8,6 +8,7 @@ import unittest
 from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
+LONG_CHAIN_LENGTH = 1500
 sys.path.insert(0, str(ROOT / "src"))
 from config import load_settings
 from graph import GraphError, analyze, build_graph, load_test_graph
@@ -54,7 +55,7 @@ class GraphTests(unittest.TestCase):
 
     def test_long_chain_without_recursion(self):
         def neighbors(node):
-            return [str(int(node) + 1)] if int(node) < 1500 else []
+            return [str(int(node) + 1)] if int(node) < LONG_CHAIN_LENGTH else []
         self.assertEqual(len(build_graph("0", 1501, neighbors).depths), 1501)
 
     def test_invalid_test_graphs(self):
@@ -71,7 +72,8 @@ class GraphTests(unittest.TestCase):
         settings = load_settings(str(ROOT / "examples/test-config.json"))
         from dataclasses import replace
         with self.assertRaises(GraphError):
-            analyze(replace(settings, package="Z"), str(ROOT / "examples/test-config.json"))
+            analyze(replace(settings, package="Z"), str(
+                ROOT / "examples/test-config.json"))
 
     @patch("graph.get_dependencies")
     def test_real_provider_cache(self, fetch):
@@ -83,7 +85,8 @@ class GraphTests(unittest.TestCase):
         fetch.side_effect = lambda repo, name: ("1", graph[name])
         result = analyze(settings, "unused.json")
         self.assertEqual(result.depths["y"], 3)
-        self.assertEqual(sum(call.args[1] == "x" for call in fetch.call_args_list), 1)
+        self.assertEqual(
+            sum(call.args[1] == "x" for call in fetch.call_args_list), 1)
 
     def test_cli_stage3(self):
         process = subprocess.run([sys.executable, str(ROOT / "src/main.py"),

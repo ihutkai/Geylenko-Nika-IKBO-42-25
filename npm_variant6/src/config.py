@@ -24,6 +24,13 @@ class Settings:
 
 def validate(data) -> Settings:
     """Проверить типы и допустимые значения всех параметров."""
+    validate_fields(data)
+    validate_values(data)
+    return Settings(**data)
+
+
+def validate_fields(data):
+    """Проверить наличие полей и типы переключателей и глубины."""
     expected = {"package", "repository", "test_mode", "ascii_tree", "max_depth"}
     if not isinstance(data, dict):
         raise ConfigError("Корень JSON должен быть объектом")
@@ -38,6 +45,10 @@ def validate(data) -> Settings:
     depth = data["max_depth"]
     if type(depth) is not int or depth < 0:
         raise ConfigError("max_depth: требуется целое число не меньше 0")
+
+
+def validate_values(data):
+    """Проверить имя пакета и адрес репозитория."""
     package = data["package"]
     if not isinstance(package, str) or not package:
         raise ConfigError("package: требуется непустое имя пакета")
@@ -53,7 +64,6 @@ def validate(data) -> Settings:
         url = urlparse(repository)
         if url.scheme not in ("http", "https") or not url.netloc:
             raise ConfigError("repository: требуется URL http:// или https://")
-    return Settings(**data)
 
 
 def unique_keys(pairs):
@@ -71,7 +81,8 @@ def load_settings(path: str) -> Settings:
     try:
         source = Path(path)
         data = json.loads(
-            source.read_text(encoding="utf-8-sig"), object_pairs_hook=unique_keys
+            source.read_text(encoding="utf-8-sig"),
+            object_pairs_hook=unique_keys
         )
         settings = validate(data)
         if settings.test_mode:
@@ -79,7 +90,8 @@ def load_settings(path: str) -> Settings:
             if not test_path.is_absolute():
                 test_path = source.resolve().parent / test_path
             if not test_path.is_file():
-                raise ConfigError(f"repository: тестовый файл не найден: {test_path}")
+                raise ConfigError(
+                    f"repository: тестовый файл не найден: {test_path}")
         return settings
     except (OSError, UnicodeError, ValueError, RecursionError) as error:
         raise ConfigError(f"Ошибка конфигурации '{path}': {error}") from error

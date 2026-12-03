@@ -71,8 +71,9 @@ class LanguageTests(unittest.TestCase):
 
     def test_invalid_input_cases(self):
         for source in ("01", "{1x = 2;}", "{x = 1", "|min(1)|"):
-            with self.subTest(source=source), self.assertRaises(UnexpectedInput):
-                translate(source)
+            with self.subTest(source=source):
+                with self.assertRaises(UnexpectedInput):
+                    translate(source)
 
     def test_cli_examples(self):
         root = Path(__file__).resolve().parents[1]
