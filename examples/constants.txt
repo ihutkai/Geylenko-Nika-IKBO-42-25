@@ -1,0 +1,8 @@
+10 -> base
+{
+  plus = |base + 1|;
+  minus = |base - 3|;
+  product = |base * 2|;
+  smallest = |min(base, 4)|;
+  distance = |abs(3 - base)|;
+}
