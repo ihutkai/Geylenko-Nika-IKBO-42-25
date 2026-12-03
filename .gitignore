@@ -1,3 +1,5 @@
 __pycache__/
-*.py[cod]
+*.pyc
 .venv/
+screenshots/04-tests.png
+screenshots/08-final-tests.png

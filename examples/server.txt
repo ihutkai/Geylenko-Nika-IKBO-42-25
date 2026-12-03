@@ -1,0 +1,8 @@
+4 -> cores
+{
+  port = 8080;
+  performance = {
+    cpu_cores = |cores|;
+    workers = |cores * 2|;
+  };
+}
