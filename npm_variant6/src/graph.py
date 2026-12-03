@@ -8,6 +8,8 @@ import re
 from config import unique_keys
 from registry import get_dependencies
 
+ACTIVE = 1
+
 
 class GraphError(ValueError):
     """Ошибка структуры тестового графа или выбранного пакета."""
@@ -33,16 +35,20 @@ def load_test_graph(path: Path) -> dict[str, list[str]]:
     if not isinstance(data, dict):
         raise GraphError("Тестовый репозиторий должен быть объектом JSON")
     for name, dependencies in data.items():
-        if not re.fullmatch(r"[A-Z]+", name):
-            raise GraphError(f"Недопустимое имя тестового пакета: {name!r}")
-        if not isinstance(dependencies, list):
-            raise GraphError(f"Зависимости {name} должны быть списком")
-        if any(not isinstance(dep, str) or dep not in data
-               for dep in dependencies):
-            raise GraphError(f"Зависимости {name} ссылаются на неизвестный пакет")
-        if len(set(dependencies)) != len(dependencies):
-            raise GraphError(f"Повтор зависимости в пакете {name}")
+        validate_node(name, dependencies, data)
     return {name: sorted(deps) for name, deps in data.items()}
+
+
+def validate_node(name, dependencies, data):
+    """Проверить имя пакета и список его зависимостей."""
+    if not re.fullmatch(r"[A-Z]+", name):
+        raise GraphError(f"Недопустимое имя тестового пакета: {name!r}")
+    if not isinstance(dependencies, list):
+        raise GraphError(f"Зависимости {name} должны быть списком")
+    if any(not isinstance(dep, str) or dep not in data for dep in dependencies):
+        raise GraphError(f"Зависимости {name} ссылаются на неизвестный пакет")
+    if len(set(dependencies)) != len(dependencies):
+        raise GraphError(f"Повтор зависимости в пакете {name}")
 
 
 def find_cycles(edges: dict[str, list[str]]) -> list[list[str]]:
@@ -51,7 +57,7 @@ def find_cycles(edges: dict[str, list[str]]) -> list[list[str]]:
     for start in sorted(edges):
         if colors.get(start):
             continue
-        colors[start] = 1
+        colors[start] = ACTIVE
         path = [start]
         positions = {start: 0}
         stack = [(start, iter(edges.get(start, [])))]
@@ -63,10 +69,10 @@ def find_cycles(edges: dict[str, list[str]]) -> list[list[str]]:
                 path.pop()
                 positions.pop(node)
                 colors[node] = 2
-            elif colors.get(child) == 1:
+            elif colors.get(child) == ACTIVE:
                 cycles.append(path[positions[child]:] + [child])
             elif not colors.get(child):
-                colors[child] = 1
+                colors[child] = ACTIVE
                 positions[child] = len(path)
                 path.append(child)
                 stack.append((child, iter(edges.get(child, []))))
@@ -100,15 +106,18 @@ def build_graph(root: str, max_depth: int, neighbors) -> GraphResult:
 
 
 def analyze(settings, config_path: str) -> GraphResult:
-    """Выбрать тестовый файл или npm; кэшировать ответы внутри одного запуска."""
+    """Выбрать тестовый файл или npm и кэшировать ответы."""
     if settings.test_mode:
         path = Path(settings.repository)
         if not path.is_absolute():
             path = Path(config_path).resolve().parent / path
         graph = load_test_graph(path)
         if settings.package not in graph:
-            raise GraphError(f"Пакет {settings.package} отсутствует в тестовом графе")
-        return build_graph(settings.package, settings.max_depth, graph.__getitem__)
+            raise GraphError(
+                f"Пакет {settings.package} отсутствует в тестовом графе")
+        return build_graph(
+            settings.package, settings.max_depth, graph.__getitem__
+        )
     cache = {}
 
     def neighbors(package):

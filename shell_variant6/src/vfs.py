@@ -11,6 +11,9 @@ class VFSError(ValueError):
     """Ошибка чтения или структуры JSON VFS."""
 
 
+CONTROL_CHARACTER_LIMIT = 32
+
+
 @dataclass
 class VirtualFileSystem:
     """Каталоги и содержимое файлов, хранящиеся исключительно в памяти."""
@@ -52,11 +55,16 @@ def read_node(node, path: str, vfs: VirtualFileSystem) -> None:
         raise VFSError(f"children каталога {path} должен быть объектом")
     vfs.directories.add(path)
     for name, child in children.items():
-        if not name or name in (".", "..") or "/" in name or "\\" in name:
-            raise VFSError(f"Недопустимое имя узла: {name!r}")
-        if any(ord(character) < 32 for character in name):
-            raise VFSError("Имя узла содержит управляющий символ")
+        validate_name(name)
         read_node(child, path.rstrip("/") + "/" + name, vfs)
+
+
+def validate_name(name):
+    """Проверить корректность имени файлового узла."""
+    if not name or name in (".", "..") or "/" in name or "\\" in name:
+        raise VFSError(f"Недопустимое имя узла: {name!r}")
+    if any(ord(character) < CONTROL_CHARACTER_LIMIT for character in name):
+        raise VFSError("Имя узла содержит управляющий символ")
 
 
 def unique_object(pairs):

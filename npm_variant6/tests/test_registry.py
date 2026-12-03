@@ -18,13 +18,15 @@ class RegistryTests(unittest.TestCase):
     def test_dependencies_and_ignored_dev(self):
         version, deps = parse_metadata({"name": "example", "version": "1.0.0",
                                       "dependencies": {"z": "^2", "a": "~1"},
-                                      "devDependencies": {"test": "*"}}, "example")
+                                      "devDependencies": {"test": "*"}},
+                                       "example")
         self.assertEqual(version, "1.0.0")
         self.assertEqual(list(deps), ["a", "z"])
         self.assertNotIn("test", deps)
 
     def test_no_dependencies(self):
-        self.assertEqual(parse_metadata({"name": "x", "version": "1"}, "x")[1], {})
+        self.assertEqual(parse_metadata(
+            {"name": "x", "version": "1"}, "x")[1], {})
 
     def test_invalid_metadata(self):
         cases = [[], {}, {"name": "x"},
@@ -37,8 +39,10 @@ class RegistryTests(unittest.TestCase):
     @patch("registry.urlopen")
     def test_http_and_scoped_package(self, fetch):
         fetch.return_value = BytesIO(json.dumps({"name": "@s/p", "version": "1",
-                                                "dependencies": {"a": "*"}}).encode())
-        self.assertEqual(get_dependencies("https://registry.npmjs.org/", "@s/p")[1],
+                                                "dependencies": {"a": "*"}})
+                                     .encode())
+        result = get_dependencies("https://registry.npmjs.org/", "@s/p")
+        self.assertEqual(result[1],
                          {"a": "*"})
         self.assertEqual(fetch.call_args.args[0].full_url,
                          "https://registry.npmjs.org/@s%2Fp/latest")

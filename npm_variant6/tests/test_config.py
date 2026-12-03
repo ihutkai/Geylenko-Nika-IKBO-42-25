@@ -21,8 +21,10 @@ class ConfigTests(unittest.TestCase):
         self.data = json.loads((ROOT / "config.json").read_text())
 
     def test_valid_configs(self):
-        self.assertEqual(load_settings(str(ROOT / "config.json")).package, "express")
-        self.assertTrue(load_settings(str(ROOT / "examples/test-config.json")).test_mode)
+        self.assertEqual(load_settings(
+            str(ROOT / "config.json")).package, "express")
+        self.assertTrue(load_settings(
+            str(ROOT / "examples/test-config.json")).test_mode)
 
     def test_every_parameter(self):
         cases = {
@@ -45,7 +47,8 @@ class ConfigTests(unittest.TestCase):
 
     def test_depth_zero_and_scoped_name(self):
         self.assertEqual(validate({**self.data, "max_depth": 0}).max_depth, 0)
-        self.assertEqual(validate({**self.data, "package": "@scope/name"}).package,
+        package = validate({**self.data, "package": "@scope/name"}).package
+        self.assertEqual(package,
                          "@scope/name")
 
     def test_files_and_test_mode_names(self):
@@ -53,7 +56,8 @@ class ConfigTests(unittest.TestCase):
             path = Path(folder) / "config.json"
             for text in ('{', '{"package":"A","package":"B"}',
                          json.dumps({**self.data, "test_mode": True}),
-                         json.dumps({**self.data, "test_mode": True, "package": "A",
+                         json.dumps({**self.data, "test_mode": True,
+                                     "package": "A",
                                      "repository": "missing.json"})):
                 path.write_text(text, encoding="utf-8")
                 with self.subTest(text=text), self.assertRaises(ConfigError):

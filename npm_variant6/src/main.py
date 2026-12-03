@@ -8,6 +8,9 @@ from config import ConfigError, load_settings
 from registry import RegistryError, get_dependencies
 from graph import GraphError, analyze, print_graph
 
+CONFIG_STAGE = 1
+GRAPH_STAGE = 3
+
 
 def main() -> int:
     """Прочитать JSON и показать все настройки в формате ключ-значение."""
@@ -21,11 +24,11 @@ def main() -> int:
     except ConfigError as error:
         print(error, file=sys.stderr)
         return 2
-    if args.stage == 1:
+    if args.stage == CONFIG_STAGE:
         for key, value in asdict(settings).items():
             print(f"{key} = {value}")
         return 0
-    if args.stage == 3:
+    if args.stage == GRAPH_STAGE:
         try:
             result = analyze(settings, args.config)
         except (GraphError, RegistryError) as error:
@@ -38,7 +41,8 @@ def main() -> int:
               file=sys.stderr)
         return 2
     try:
-        version, dependencies = get_dependencies(settings.repository, settings.package)
+        version, dependencies = get_dependencies(
+            settings.repository, settings.package)
     except RegistryError as error:
         print(f"Ошибка получения зависимостей: {error}", file=sys.stderr)
         return 1
